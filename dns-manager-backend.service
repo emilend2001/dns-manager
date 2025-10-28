@@ -1,0 +1,54 @@
+# DNS Manager Backend Service
+# Place this file in: /etc/systemd/system/dns-manager-backend.service
+# Enable with: sudo systemctl enable dns-manager-backend
+# Start with: sudo systemctl start dns-manager-backend
+
+[Unit]
+Description=DNS Manager Backend API (FastAPI)
+After=network.target mongod.service
+Requires=mongod.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+
+# Working directory
+WorkingDirectory=/var/www/dns-manager/backend
+
+# Environment
+Environment="PATH=/var/www/dns-manager/backend/venv/bin"
+EnvironmentFile=/var/www/dns-manager/backend/.env
+
+# Start command (using Uvicorn with multiple workers)
+ExecStart=/var/www/dns-manager/backend/venv/bin/uvicorn server:app \
+    --host 127.0.0.1 \
+    --port 8001 \
+    --workers 4 \
+    --log-level info \
+    --access-log
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitBurst=5
+StartLimitInterval=60
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/dns-manager/backend
+
+# Logging
+StandardOutput=append:/var/log/dns-manager/backend.log
+StandardError=append:/var/log/dns-manager/backend-error.log
+SyslogIdentifier=dns-manager-backend
+
+# Resource limits
+LimitNOFILE=65535
+LimitNPROC=4096
+
+[Install]
+WantedBy=multi-user.target
